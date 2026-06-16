@@ -1,0 +1,13 @@
+# Modbus Web 模拟器 / Modbus Web Simulator
+services:
+  modbus-sim:
+    build: .
+    image: modbus-web-sim:latest
+    container_name: modbus-sim
+    restart: unless-stopped
+    ports:
+      - "5020:5020"   # Modbus-TCP
+      - "8080:8080"   # Web 控制台 + REST API / Web console + REST API
+    volumes:
+      # 挂载自定义配置覆盖默认值 / mount your config to override defaults
+      - ./config.json:/app/config.json
