@@ -1,5 +1,6 @@
 {
   "modbus_port": 5020,
+  "rtu_tcp_port": 5021,
   "web_port": 8080,
   "units": [
     {

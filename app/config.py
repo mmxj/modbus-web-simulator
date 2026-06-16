@@ -4,6 +4,7 @@ import os
 
 DEFAULT_CONFIG = {
     "modbus_port": 5020,          # Modbus-TCP 监听端口 / Modbus-TCP listen port
+    "rtu_tcp_port": 5021,         # Modbus-RTU over TCP 端口 / RTU-over-TCP port
     "web_port": 8080,             # Web/API 端口 / Web console + REST API port
     "units": [                    # 初始从站列表 / initial slave units
         {
