@@ -19,6 +19,7 @@
 - 🏭 **多从站**：多 unit-id 隔离，各自独立的 holding/input/coil/discrete 区
 - 📈 **自动变化模拟**：递增 / 正弦波 / 随机，可配间隔
 - 🔌 **标准 Modbus-TCP**：FC1/2/3/4 读，FC5/6/15/16 写
+- 🔌 **Modbus-RTU over TCP**：5021 端口提供 RTU 帧（二进制+CRC）模拟，供「RTU over TCP」模式客户端接入，与 TCP 端口共享同一份寄存器
 - 🐳 **单镜像部署**：`docker run` 一行启动
 - 🌙 **深色工业风 UI**：设计令牌、`tabular-nums`、无障碍、`prefers-reduced-motion`
 
@@ -37,7 +38,8 @@ docker compose up -d --build
 ### 端口
 | 端口 | 用途 |
 |---|---|
-| 5020 | Modbus-TCP 服务 |
+| 5020 | Modbus-TCP（MBAP）服务 |
+| 5021 | Modbus-RTU over TCP（RTU 帧+CRC 走 TCP）|
 | 8080 | Web 控制台 + REST API |
 
 ### 配置
@@ -65,6 +67,11 @@ docker compose up -d --build
 | GET | `/api/simulator` | 查询模拟器状态 |
 
 `mode` 取值：`off` 关闭 / `inc` 递增 / `wave` 正弦波 / `random` 随机
+
+### RTU over TCP 接入
+客户端软件选「Modbus RTU over TCP」模式，连接 `127.0.0.1:5021`，unit_id=1。
+（pymodbus 示例：`ModbusTcpClient("127.0.0.1", 5021, framer=Framer.RTU)`）
+5020（MBAP/TCP）与 5021（RTU/TCP）**共享同一份寄存器**，Web 控制台改值两边都实时生效。
 
 ### 本地开发
 ```bash
@@ -116,6 +123,7 @@ Great for: developing/testing Modbus devices or gateways, protocol demos, teachi
 - 🏭 **Multiple slaves**: per unit-id isolation, each with holding/input/coil/discrete regions
 - 📈 **Auto-simulation**: increment / sine wave / random, configurable interval
 - 🔌 **Standard Modbus-TCP**: FC1/2/3/4 read, FC5/6/15/16 write
+- 🔌 **Modbus-RTU over TCP**: RTU frames (binary+CRC) on port 5021 for "RTU over TCP" clients; shares the same register store as the TCP port
 - 🐳 **Single image**: `docker run` in one line
 - 🌙 **Dark industrial UI**: design tokens, `tabular-nums`, accessible, `prefers-reduced-motion`
 
@@ -134,7 +142,8 @@ docker compose up -d --build
 ### Ports
 | Port | Purpose |
 |---|---|
-| 5020 | Modbus-TCP server |
+| 5020 | Modbus-TCP (MBAP) server |
+| 5021 | Modbus-RTU over TCP (RTU frames+CRC over TCP) |
 | 8080 | Web console + REST API |
 
 ### Configuration
@@ -162,6 +171,11 @@ Edit `config.json` to set initial values / multiple slaves; restart to apply (co
 | GET | `/api/simulator` | simulator status |
 
 `mode`: `off` / `inc` / `wave` / `random`
+
+### RTU over TCP access
+Connect with a client in "Modbus RTU over TCP" mode to `127.0.0.1:5021`, unit_id=1.
+(pymodbus example: `ModbusTcpClient("127.0.0.1", 5021, framer=Framer.RTU)`)
+Ports 5020 (MBAP/TCP) and 5021 (RTU/TCP) **share one register store** — Web console writes are live on both.
 
 ### Local development
 ```bash
