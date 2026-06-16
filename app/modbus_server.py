@@ -10,6 +10,7 @@
 """
 from pymodbus.server import StartAsyncTcpServer
 from pymodbus.datastore import ModbusServerContext, ModbusSlaveContext
+from pymodbus.framer import Framer
 from app.registers import RegisterStore
 
 
@@ -56,6 +57,16 @@ def build_context(store: RegisterStore) -> ModbusServerContext:
 
 
 def run_modbus_server(store: RegisterStore, port: int):
-    """在当前 asyncio loop 中运行 Modbus server。阻塞调用（协程）。"""
+    """在当前 asyncio loop 中运行 Modbus server（MBAP/SOCKET）。阻塞调用（协程）。"""
     context = build_context(store)
     return StartAsyncTcpServer(context=context, address=("0.0.0.0", port))
+
+
+def run_rtu_tcp_server(store: RegisterStore, port: int):
+    """RTU over TCP server：RTU 帧+CRC 跑在 TCP 端口，复用同一 RegisterStore/context。
+
+    与 run_modbus_server（MBAP/SOCKET）共享 build_context(store) 产生的同一份 context，
+    因此两个 server 看到的是同一份寄存器。framer 只影响线协议解析，不影响 unit-id 路由。
+    """
+    context = build_context(store)
+    return StartAsyncTcpServer(context=context, framer=Framer.RTU, address=("0.0.0.0", port))
