@@ -33,11 +33,7 @@
         <select id="unitSel"></select>
       </div>
       <button class="btn" id="delUnitBtn" type="button" title="删除当前从站 / delete current unit">删除 Del</button>
-      <div class="field">
-        <label for="newUnitId">新增 ID</label>
-        <input id="newUnitId" type="number" min="1" max="247" placeholder="如 3">
-      </div>
-      <button class="btn btn-primary" id="addUnitBtn" type="button">添加 Add</button>
+      <button class="btn btn-primary" id="openAddDrawer" type="button">➕ 新增从站 Add unit</button>
       <div class="field">
         <label for="startAddr">起始地址 Start</label>
         <input id="startAddr" type="number" value="0" min="0">
@@ -86,6 +82,30 @@
       <p class="empty" id="emptyHint" hidden>无数据 / No data</p>
     </section>
   </main>
+
+  <!-- 新增从站抽屉 / add-unit side drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="addDrawer" aria-label="新增从站 / add unit" aria-hidden="true">
+    <div class="drawer-head">
+      <h2>新增从站 Add Unit</h2>
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field">
+        <label for="newUid">从站 Unit ID（1–247）</label>
+        <input id="newUid" type="number" min="1" max="247" placeholder="如 3">
+      </div>
+      <div class="field">
+        <label for="newInitVal">地址 0 初始值（可选）</label>
+        <input id="newInitVal" type="number" placeholder="留空 = 0">
+      </div>
+      <p class="drawer-hint">新从站将<b>同时</b>在 <b>TCP 5020</b> 与 <b>RTU 5021</b> 上可访问（共享同一份寄存器，无需区分协议）。</p>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn" id="drawerCancel" type="button">取消 Cancel</button>
+      <button class="btn btn-primary" id="drawerAdd" type="button">添加 Add</button>
+    </div>
+  </aside>
 
   <script src="/static/app.js"></script>
 </body>

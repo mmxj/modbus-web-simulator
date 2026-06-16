@@ -26,6 +26,14 @@ def create_app(store: RegisterStore, ports: dict | None = None) -> FastAPI:
     app = FastAPI(title="Modbus Web Simulator")
     ports = ports or {"modbus": 5020, "rtu": 5021, "web": 8080}
 
+    # 静态资源不缓存：避免改了 app.js/style.css 后浏览器仍用旧版（“点了没反应”的常见根因）
+    @app.middleware("http")
+    async def nocache_static(request: Request, call_next):
+        resp = await call_next(request)
+        if request.url.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return resp
+
     # ---- 静态资源 + 模板 / static + templates ----
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
     templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))

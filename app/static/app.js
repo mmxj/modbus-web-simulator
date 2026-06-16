@@ -142,16 +142,32 @@ async function loadSim() {
   try { renderSim(await (await fetch('/api/simulator')).json()); } catch (e) { /* ignore */ }
 }
 
-async function addUnit() {
-  const uid = parseInt($('newUnitId').value);
+function openDrawer() {
+  $('addDrawer').classList.add('open');
+  $('drawerBackdrop').hidden = false;
+  $('newUid').value = ''; $('newInitVal').value = '';
+  setTimeout(() => $('newUid').focus(), 50);
+}
+function closeDrawer() {
+  $('addDrawer').classList.remove('open');
+  $('drawerBackdrop').hidden = true;
+}
+async function submitAdd() {
+  const uid = parseInt($('newUid').value);
   if (!(uid >= 1 && uid <= 247)) { alert('Unit ID 需在 1..247'); return; }
+  const init = $('newInitVal').value;
+  const body = (init !== '' && !Number.isNaN(parseInt(init)))
+    ? JSON.stringify({ holding_registers: { "0": parseInt(init) } })
+    : '{}';
   try {
     await fetch(`/api/units/${uid}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
     });
-    $('newUnitId').value = '';
+    closeDrawer();
     for (const k in prev) delete prev[k];
     await loadUnits();
+    $('unitSel').value = String(uid);   // 选中新加的从站
+    refresh();
   } catch (e) { setConn('err'); }
 }
 
@@ -169,9 +185,14 @@ async function delUnit() {
 $('refreshBtn').addEventListener('click', refresh);
 $('simBtn').addEventListener('click', setSim);
 $('unitSel').addEventListener('change', () => { for (const k in prev) delete prev[k]; refresh(); });
-$('addUnitBtn').addEventListener('click', addUnit);
 $('delUnitBtn').addEventListener('click', delUnit);
-$('newUnitId').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addUnit(); });
+$('openAddDrawer').addEventListener('click', openDrawer);
+$('drawerClose').addEventListener('click', closeDrawer);
+$('drawerCancel').addEventListener('click', closeDrawer);
+$('drawerBackdrop').addEventListener('click', closeDrawer);
+$('drawerAdd').addEventListener('click', submitAdd);
+$('newUid').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submitAdd(); });
+$('newInitVal').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submitAdd(); });
 
 setInterval(() => { if ($('autoRefresh').checked) refresh(); }, 1000);
 
