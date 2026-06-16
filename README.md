@@ -60,6 +60,9 @@ docker compose up -d --build
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/api/units` | 列出所有从站 unit-id |
+| POST | `/api/units/{uid}` | **运行时新增从站**，body 可带初值 `{"holding_registers":{"0":100}}`（无需重启）|
+| DELETE | `/api/units/{uid}` | 删除从站 |
+| GET | `/api/info` | 服务端口信息（modbus/rtu/web 端口，供界面显示）|
 | GET | `/api/unit/{uid}/holding/{addr}` | 读单个 holding 寄存器 |
 | PUT | `/api/unit/{uid}/holding/{addr}` | 改值，body `{"value": 123}` |
 | GET | `/api/unit/{uid}/holding?start=0&count=20` | 批量读 holding |
@@ -164,6 +167,9 @@ Edit `config.json` to set initial values / multiple slaves; restart to apply (co
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/units` | list all unit-ids |
+| POST | `/api/units/{uid}` | **add a unit at runtime**, body may carry initial values `{"holding_registers":{"0":100}}` (no restart) |
+| DELETE | `/api/units/{uid}` | delete a unit |
+| GET | `/api/info` | server port info (modbus/rtu/web ports, for the UI) |
 | GET | `/api/unit/{uid}/holding/{addr}` | read one holding register |
 | PUT | `/api/unit/{uid}/holding/{addr}` | write, body `{"value": 123}` |
 | GET | `/api/unit/{uid}/holding?start=0&count=20` | batch read holding |

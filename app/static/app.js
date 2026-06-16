@@ -18,6 +18,16 @@ function stamp() {
   $('lastUpdate').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
+async function fillEndpoints() {
+  // 用浏览器当前访问的主机名 + 后端返回的端口，显示三条连接地址
+  const h = window.location.hostname || 'localhost';
+  let info = { modbus_port: 5020, rtu_tcp_port: 5021, web_port: 8080 };
+  try { info = await (await fetch('/api/info')).json(); } catch (e) { /* 用默认端口 */ }
+  $('epWeb').textContent = `http://${h}:${info.web_port}`;
+  $('epTcp').textContent = `${h}:${info.modbus_port}`;
+  $('epRtu').textContent = `${h}:${info.rtu_tcp_port}`;
+}
+
 async function loadUnits() {
   try {
     const d = await (await fetch('/api/units')).json();
@@ -132,12 +142,39 @@ async function loadSim() {
   try { renderSim(await (await fetch('/api/simulator')).json()); } catch (e) { /* ignore */ }
 }
 
+async function addUnit() {
+  const uid = parseInt($('newUnitId').value);
+  if (!(uid >= 1 && uid <= 247)) { alert('Unit ID 需在 1..247'); return; }
+  try {
+    await fetch(`/api/units/${uid}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    $('newUnitId').value = '';
+    for (const k in prev) delete prev[k];
+    await loadUnits();
+  } catch (e) { setConn('err'); }
+}
+
+async function delUnit() {
+  const uid = curUnit();
+  if (uid === '' || !confirm(`删除从站 Unit ${uid}？`)) return;
+  try {
+    const r = await fetch(`/api/units/${uid}`, { method: 'DELETE' });
+    if (r.ok) { for (const k in prev) delete prev[k]; await loadUnits(); }
+    else { alert('删除失败 / delete failed: ' + (await r.json()).detail); }
+  } catch (e) { setConn('err'); }
+}
+
 // 事件绑定 / wiring
 $('refreshBtn').addEventListener('click', refresh);
 $('simBtn').addEventListener('click', setSim);
 $('unitSel').addEventListener('change', () => { for (const k in prev) delete prev[k]; refresh(); });
+$('addUnitBtn').addEventListener('click', addUnit);
+$('delUnitBtn').addEventListener('click', delUnit);
+$('newUnitId').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addUnit(); });
 
 setInterval(() => { if ($('autoRefresh').checked) refresh(); }, 1000);
 
+fillEndpoints();
 loadSim();
 loadUnits();

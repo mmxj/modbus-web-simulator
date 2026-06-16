@@ -92,3 +92,38 @@ def test_simulator_status_default_off():
     assert r.json()["active"] is False
 
 
+# ---- 服务信息 / info ----
+def test_info_endpoint():
+    client, _ = make_client([])
+    r = client.get("/api/info")
+    assert r.status_code == 200
+    assert {"modbus_port", "rtu_tcp_port", "web_port"} <= set(r.json())
+
+
+# ---- 运行时增删从站 / runtime add+remove unit ----
+def test_add_unit_via_api():
+    client, store = make_client([{"unit_id": 1, "holding_registers": {0: 1}}])
+    r = client.post("/api/units/5", json={"holding_registers": {"0": 777}})
+    assert r.status_code == 200
+    assert 5 in r.json()["unit_ids"]
+    assert store.read_holding(5, 0) == 777
+
+
+def test_add_unit_rejects_invalid_id():
+    client, _ = make_client([])
+    assert client.post("/api/units/300").status_code == 400
+    assert client.post("/api/units/0").status_code == 400
+
+
+def test_delete_unit():
+    client, _ = make_client([
+        {"unit_id": 1, "holding_registers": {}},
+        {"unit_id": 2, "holding_registers": {}},
+    ])
+    r = client.delete("/api/units/2")
+    assert r.status_code == 200
+    assert 2 not in r.json()["unit_ids"]
+    assert client.delete("/api/units/2").status_code == 404
+
+
+

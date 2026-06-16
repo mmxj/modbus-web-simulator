@@ -45,6 +45,22 @@ class RegisterStore:
         with self._lock:
             return list(self._units.get(uid, {}).get("holding", {}).keys())
 
+    def add_unit(self, uid, holding=None, input=None, coil=None, discrete=None):
+        """新增/合并一个从站 unit（运行时）。键可为 str/int（来自 JSON 或代码）。"""
+        with self._lock:
+            uid = int(uid)
+            u = self._ensure_unit(uid)
+            for region, vals in (("holding", holding), ("input", input),
+                                 ("coil", coil), ("discrete", discrete)):
+                if vals:
+                    u[region].update(_int_keys(vals))
+            return uid
+
+    def remove_unit(self, uid):
+        """删除一个从站 unit。返回是否删除成功。"""
+        with self._lock:
+            return self._units.pop(int(uid), None) is not None
+
     # ---- holding (FC3 读 / FC6, FC16 写) ----
     def read_holding(self, uid, addr):
         with self._lock:

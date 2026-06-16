@@ -10,6 +10,7 @@
 """
 from pymodbus.server import StartAsyncTcpServer
 from pymodbus.datastore import ModbusServerContext, ModbusSlaveContext
+from pymodbus.exceptions import NoSuchSlaveException
 from pymodbus.framer import Framer
 from app.registers import RegisterStore
 
@@ -48,12 +49,37 @@ class BridgeSlaveContext(ModbusSlaveContext):
                 store.write_coil(uid, address + i, 1 if v else 0)
 
 
+class DynamicServerContext(ModbusServerContext):
+    """任意 unit_id 都可路由：__getitem__ 按需返回 bridge（读共享 RegisterStore）。
+
+    这样通过 API 运行时新增的 unit 无需重启 server 即被 Modbus 服务；
+    读未配置的地址返回 0，写则按需创建。覆盖 __getitem__/__contains__/slaves/__iter__
+    以满足 pymodbus server 的路由与广播需要。
+    """
+
+    def __init__(self, store: RegisterStore):
+        self.single = False
+        self._store = store
+
+    def __getitem__(self, slave):
+        if not (0 <= int(slave) <= 247):
+            raise NoSuchSlaveException(f"slave {slave} out of range")
+        return BridgeSlaveContext(self._store, int(slave))
+
+    def __contains__(self, slave):
+        return 0 <= int(slave) <= 247
+
+    def slaves(self):
+        return self._store.list_unit_ids()
+
+    def __iter__(self):
+        for uid in self._store.list_unit_ids():
+            yield uid, BridgeSlaveContext(self._store, uid)
+
+
 def build_context(store: RegisterStore) -> ModbusServerContext:
-    """构造多 unit 的 server context：为每个 unit_id 注册一个 bridge。"""
-    slaves = {uid: BridgeSlaveContext(store, uid) for uid in store.list_unit_ids()}
-    if not slaves:
-        slaves = {1: BridgeSlaveContext(store, 1)}     # 兜底：至少响应 unit 1
-    return ModbusServerContext(slaves=slaves, single=False)
+    """构造动态 server context：任意 unit_id 按需路由到共享 store。"""
+    return DynamicServerContext(store)
 
 
 def run_modbus_server(store: RegisterStore, port: int):

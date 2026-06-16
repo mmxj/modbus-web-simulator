@@ -122,3 +122,16 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .flash { animation: none; }
 }
+
+/* 连接信息 / connection endpoints */
+.conn-info {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--sp-3) var(--sp-6); padding: var(--sp-3) var(--sp-4);
+}
+.ci-label { font-size: var(--fs-xs); color: var(--text-muted); text-transform: uppercase; letter-spacing: .4px; }
+.ci-item { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.ci-k { font-size: var(--fs-xs); color: var(--text-muted); width: 34px; }
+.ci-item code {
+  font-family: var(--mono); font-size: var(--fs-sm); color: var(--info);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 2px var(--sp-2);
+}

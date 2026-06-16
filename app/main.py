@@ -42,7 +42,9 @@ def main():
     print(f"Modbus-RTU over TCP  0.0.0.0:{rtu_port}")
 
     # 主线程：Web 控制台 + REST API
-    app = create_app(store)
+    app = create_app(store, {"modbus": cfg["modbus_port"],
+                             "rtu": cfg.get("rtu_tcp_port", 5021),
+                             "web": cfg["web_port"]})
     print(f"Web console          http://0.0.0.0:{cfg['web_port']}")
     uvicorn.run(app, host="0.0.0.0", port=cfg["web_port"])
 

@@ -22,8 +22,9 @@ from app.registers import RegisterStore
 BASE_DIR = Path(__file__).resolve().parent
 
 
-def create_app(store: RegisterStore) -> FastAPI:
+def create_app(store: RegisterStore, ports: dict | None = None) -> FastAPI:
     app = FastAPI(title="Modbus Web Simulator")
+    ports = ports or {"modbus": 5020, "rtu": 5021, "web": 8080}
 
     # ---- 静态资源 + 模板 / static + templates ----
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
@@ -37,9 +38,32 @@ def create_app(store: RegisterStore) -> FastAPI:
     def index(request: Request):
         return templates.TemplateResponse(request, "index.html")
 
-    # ---- 寄存器 API / register API ----
+    # ---- 服务信息 / server info（供界面显示连接端口）----
+    @app.get("/api/info")
+    def info():
+        return {"modbus_port": ports["modbus"], "rtu_tcp_port": ports["rtu"], "web_port": ports["web"]}
+
+    # ---- 从站管理 / unit management（运行时增删）----
     @app.get("/api/units")
     def list_units():
+        return {"unit_ids": store.list_unit_ids()}
+
+    @app.post("/api/units/{unit_id}")
+    def add_unit(unit_id: int, body: dict = None):
+        if not (1 <= unit_id <= 247):
+            raise HTTPException(status_code=400, detail="unit_id 必须在 1..247 / must be 1..247")
+        body = body or {}
+        store.add_unit(unit_id,
+                       holding=body.get("holding_registers"),
+                       input=body.get("input_registers"),
+                       coil=body.get("coils"),
+                       discrete=body.get("discrete_inputs"))
+        return {"unit_ids": store.list_unit_ids()}
+
+    @app.delete("/api/units/{unit_id}")
+    def delete_unit(unit_id: int):
+        if not store.remove_unit(unit_id):
+            raise HTTPException(status_code=404, detail="unit 不存在 / unit not found")
         return {"unit_ids": store.list_unit_ids()}
 
     @app.get("/api/unit/{unit_id}/holding/{address}")

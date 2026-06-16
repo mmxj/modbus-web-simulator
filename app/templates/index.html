@@ -20,11 +20,24 @@
   </header>
 
   <main class="container">
+    <section class="card conn-info" aria-label="连接信息 / connection endpoints">
+      <span class="ci-label">连接信息 Endpoints</span>
+      <span class="ci-item"><span class="ci-k">Web</span><code id="epWeb"></code></span>
+      <span class="ci-item"><span class="ci-k">TCP</span><code id="epTcp"></code></span>
+      <span class="ci-item"><span class="ci-k">RTU</span><code id="epRtu"></code></span>
+    </section>
+
     <section class="card toolbar" aria-label="读取控制 / read controls">
       <div class="field">
         <label for="unitSel">从站 Unit ID</label>
         <select id="unitSel"></select>
       </div>
+      <button class="btn" id="delUnitBtn" type="button" title="删除当前从站 / delete current unit">删除 Del</button>
+      <div class="field">
+        <label for="newUnitId">新增 ID</label>
+        <input id="newUnitId" type="number" min="1" max="247" placeholder="如 3">
+      </div>
+      <button class="btn btn-primary" id="addUnitBtn" type="button">添加 Add</button>
       <div class="field">
         <label for="startAddr">起始地址 Start</label>
         <input id="startAddr" type="number" value="0" min="0">
