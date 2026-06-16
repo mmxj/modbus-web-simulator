@@ -20,3 +20,6 @@ htmlcov/
 
 # Local config overrides (keep default config.json tracked)
 config.local.json
+
+# 内部设计文档，不公开 / internal design notes — NOT open-sourced
+2026-06-16-modbus-web-simulator.md
