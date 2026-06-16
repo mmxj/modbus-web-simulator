@@ -25,10 +25,10 @@
 
 ### 快速启动
 ```bash
-docker run -d --name modbus-sim -p 5020:5020 -p 8080:8080 modbus-web-sim:latest
+docker run -d --name modbus-sim -p 5020:5020 -p 5021:5021 -p 8080:8080 modbus-web-sim:latest
 ```
-打开浏览器：http://localhost:8080 （Web 控制台）
-Modbus 连接：`127.0.0.1:5020`，unit_id = 1
+打开浏览器：http://localhost:8080 （Web 控制台，顶部显示连接地址）
+Modbus-TCP 连接：`127.0.0.1:5020`　Modbus-RTU/TCP 连接：`127.0.0.1:5021`（unit_id = 1）
 
 或用 docker-compose：
 ```bash
@@ -76,6 +76,12 @@ docker compose up -d --build
 （pymodbus 示例：`ModbusTcpClient("127.0.0.1", 5021, framer=Framer.RTU)`）
 5020（MBAP/TCP）与 5021（RTU/TCP）**共享同一份寄存器**，Web 控制台改值两边都实时生效。
 
+### 运行时增删从站
+- **界面**：点「➕ 新增从站」→ 右侧抽屉填 Unit ID（1–247，可带地址0初值）→ 添加；选中从站点「删除 Del」移除。新从站**立即**在 TCP/RTU 可访问，无需重启。
+- **API**：`POST /api/units/{uid}` 新增（body 可带 `{"holding_registers":{"0":100}}`）、`DELETE /api/units/{uid}` 删除。
+- **一个从站 = 一份寄存器，TCP 与 RTU 共享**，所以新增时无需（也无法）选协议；两个端口都读到同一个从站。
+- ⚠️ 运行时新增是**临时**的，容器重启后回到 `config.json`；要永久保留就写进 `config.json`。
+
 ### 本地开发
 ```bash
 python -m venv .venv
@@ -91,6 +97,16 @@ python -m app.main   # 本地启动（需在项目根目录）/ run locally (fro
 - `FastAPI` 提供 Web 控制台 + REST API（主线程，uvicorn）
 - 两者共享同一个线程安全的 `RegisterStore`（唯一状态真相源）
 - 因此 **Web 改值 ≈ 立刻可被 Modbus 客户端读到**（实测：Web 写 12345 → Modbus 协议读出 12345）
+- **动态路由**：Modbus server 用 `DynamicServerContext`，任意 unit_id 按需路由到共享 store —— 运行时通过 API 新增的从站无需重启即被 TCP/RTU 服务。
+
+### 部署到其它机器
+镜像可导出为 tar 离线拷贝（无需镜像仓库）：
+```bash
+docker save modbus-web-sim:latest | gzip > modbus-web-sim.tar.gz   # 本机导出
+gunzip -c modbus-web-sim.tar.gz | docker load                       # 部署机载入
+docker run -d --name modbus-sim --restart unless-stopped \
+  -p 5020:5020 -p 5021:5021 -p 8080:8080 -v "$PWD/config.json:/app/config.json" modbus-web-sim:latest
+```
 
 ### 项目结构
 ```
@@ -132,10 +148,10 @@ Great for: developing/testing Modbus devices or gateways, protocol demos, teachi
 
 ### Quick start
 ```bash
-docker run -d --name modbus-sim -p 5020:5020 -p 8080:8080 modbus-web-sim:latest
+docker run -d --name modbus-sim -p 5020:5020 -p 5021:5021 -p 8080:8080 modbus-web-sim:latest
 ```
-Open: http://localhost:8080 (Web console)
-Modbus connect: `127.0.0.1:5020`, unit_id = 1
+Open: http://localhost:8080 (Web console; connection endpoints shown at top)
+Modbus-TCP connect: `127.0.0.1:5020`  ·  Modbus-RTU/TCP connect: `127.0.0.1:5021` (unit_id = 1)
 
 Or with docker-compose:
 ```bash
@@ -183,6 +199,12 @@ Connect with a client in "Modbus RTU over TCP" mode to `127.0.0.1:5021`, unit_id
 (pymodbus example: `ModbusTcpClient("127.0.0.1", 5021, framer=Framer.RTU)`)
 Ports 5020 (MBAP/TCP) and 5021 (RTU/TCP) **share one register store** — Web console writes are live on both.
 
+### Add or remove units at runtime
+- **UI**: click "➕ 新增从站 Add unit" → in the drawer fill Unit ID (1–247, optional addr-0 initial value) → Add; select a unit and click "删除 Del" to remove. A new unit is **immediately** reachable on both TCP and RTU — no restart.
+- **API**: `POST /api/units/{uid}` to add (body may carry `{"holding_registers":{"0":100}}`), `DELETE /api/units/{uid}` to remove.
+- **A unit is one register store, shared by TCP and RTU** — there's nothing to choose per protocol; both ports read the same unit.
+- ⚠️ Runtime adds are **ephemeral** — they reset to `config.json` on container restart. For permanent units, put them in `config.json`.
+
 ### Local development
 ```bash
 python -m venv .venv
@@ -198,6 +220,16 @@ A single Python process:
 - `FastAPI` serves the Web console + REST API (main thread, uvicorn)
 - Both share one thread-safe `RegisterStore` (single source of truth)
 - So a **Web write is readable via the Modbus protocol almost immediately** (verified: Web writes 12345 → Modbus client reads 12345)
+- **Dynamic routing**: the Modbus server uses a `DynamicServerContext` that routes any unit_id to the shared store on demand, so units added at runtime via the API are served on TCP/RTU with no restart.
+
+### Deploy to another machine
+Export the image as a tar for offline transfer (no registry needed):
+```bash
+docker save modbus-web-sim:latest | gzip > modbus-web-sim.tar.gz   # export on build machine
+gunzip -c modbus-web-sim.tar.gz | docker load                       # load on deploy machine
+docker run -d --name modbus-sim --restart unless-stopped \
+  -p 5020:5020 -p 5021:5021 -p 8080:8080 -v "$PWD/config.json:/app/config.json" modbus-web-sim:latest
+```
 
 ### Tech stack
 Python 3.11 · pymodbus 3.6.9 · FastAPI + uvicorn · Jinja2 · Docker
