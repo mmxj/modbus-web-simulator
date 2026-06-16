@@ -29,9 +29,13 @@ def create_app(store: RegisterStore) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
     templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
+    # ---- 自动变化模拟器 / auto simulator ----
+    from app.simulator import Simulator
+    sim = Simulator(store)
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
-        return templates.TemplateResponse("index.html", {"request": request})
+        return templates.TemplateResponse(request, "index.html")
 
     # ---- 寄存器 API / register API ----
     @app.get("/api/units")
@@ -53,5 +57,18 @@ def create_app(store: RegisterStore) -> FastAPI:
     def list_holding(unit_id: int, start: int = 0, count: int = 20):
         count = max(0, min(count, 1000))  # 上限防滥用 / cap to avoid abuse
         return {"values": store.read_holding_batch(unit_id, start, count)}
+
+    # ---- 模拟器 API / simulator API ----
+    @app.put("/api/simulator")
+    def set_simulator(body: dict):
+        mode = body.get("mode", "off")
+        interval = float(body.get("interval", 1))
+        unit_id = int(body.get("unit_id", 1))
+        sim.start(mode, interval, unit_id)
+        return sim.status()
+
+    @app.get("/api/simulator")
+    def get_simulator():
+        return sim.status()
 
     return app

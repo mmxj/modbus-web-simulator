@@ -40,6 +40,11 @@ class RegisterStore:
         with self._lock:
             return list(self._units.keys())
 
+    def holding_addresses(self, uid):
+        """返回某 unit 当前所有 holding 地址（供模拟器遍历）。"""
+        with self._lock:
+            return list(self._units.get(uid, {}).get("holding", {}).keys())
+
     # ---- holding (FC3 读 / FC6, FC16 写) ----
     def read_holding(self, uid, addr):
         with self._lock:

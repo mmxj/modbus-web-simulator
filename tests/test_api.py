@@ -71,3 +71,24 @@ def test_static_assets_served():
     assert client.get("/static/style.css").status_code == 200
     assert client.get("/static/app.js").status_code == 200
 
+
+# ---- 自动变化模拟器 / simulator ----
+def test_simulator_start_and_stop():
+    import time
+    client, _ = make_client([{"unit_id": 1, "holding_registers": {0: 0, 1: 0}}])
+    r = client.put("/api/simulator", json={"mode": "inc", "interval": 0.2, "unit_id": 1})
+    assert r.status_code == 200
+    assert r.json()["active"] is True
+    time.sleep(0.6)   # 让它跑几拍 / let it tick a few times
+    r2 = client.get("/api/unit/1/holding/0")
+    assert r2.json()["value"] > 0   # 递增了 / incremented
+    client.put("/api/simulator", json={"mode": "off", "interval": 1, "unit_id": 1})
+
+
+def test_simulator_status_default_off():
+    client, _ = make_client([{"unit_id": 1, "holding_registers": {0: 0}}])
+    r = client.get("/api/simulator")
+    assert r.status_code == 200
+    assert r.json()["active"] is False
+
+
