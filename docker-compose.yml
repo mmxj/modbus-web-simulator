@@ -6,7 +6,8 @@ services:
     container_name: modbus-sim
     restart: unless-stopped
     ports:
-      - "5020:5020"   # Modbus-TCP
+      - "5020:5020"   # Modbus-TCP (MBAP)
+      - "5021:5021"   # Modbus-RTU over TCP
       - "8080:8080"   # Web 控制台 + REST API / Web console + REST API
     volumes:
       # 挂载自定义配置覆盖默认值 / mount your config to override defaults
