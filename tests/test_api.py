@@ -53,3 +53,21 @@ def test_put_holding_clamps_to_uint16():
     r = client.put("/api/unit/1/holding/0", json={"value": 70000})
     assert r.status_code == 200
     assert store.read_holding(1, 0) == (70000 & 0xFFFF)
+
+
+# ---- 页面 + 静态资源 / page + static assets ----
+def test_index_page_served():
+    client, _ = make_client([{"unit_id": 1, "holding_registers": {0: 1}}])
+    r = client.get("/")
+    assert r.status_code == 200
+    body = r.text
+    assert "Modbus Web" in body
+    assert "/static/style.css" in body
+    assert "/static/app.js" in body
+
+
+def test_static_assets_served():
+    client, _ = make_client([{"unit_id": 1, "holding_registers": {0: 1}}])
+    assert client.get("/static/style.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
+

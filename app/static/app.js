@@ -1,0 +1,143 @@
+// Modbus Web 模拟器 — 前端交互 / frontend behavior
+// 轮询刷新、改值提交、自动变化开关、值变化高亮。
+const $ = (id) => document.getElementById(id);
+const prev = {};   // addr -> 上次值，用于变化检测
+
+function curUnit() { return $('unitSel').value; }
+
+function setConn(state) {
+  const dot = $('statusDot'), txt = $('statusText');
+  dot.classList.remove('ok', 'err');
+  if (state === 'ok')  { dot.classList.add('ok');  txt.textContent = '已连接 Connected'; }
+  else if (state === 'err') { dot.classList.add('err'); txt.textContent = '连接失败 Offline'; }
+  else { txt.textContent = '连接中… Connecting'; }
+}
+
+function stamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  $('lastUpdate').textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+async function loadUnits() {
+  try {
+    const d = await (await fetch('/api/units')).json();
+    const sel = $('unitSel');
+    sel.innerHTML = '';
+    (d.unit_ids || []).forEach((uid) => {
+      const o = document.createElement('option');
+      o.value = uid; o.textContent = `Unit ${uid}`;
+      sel.appendChild(o);
+    });
+    setConn('ok');
+    refresh();
+  } catch (e) {
+    setConn('err');
+  }
+}
+
+async function refresh() {
+  const uid = curUnit();
+  if (uid === '') return;
+  const start = parseInt($('startAddr').value) || 0;
+  const count = parseInt($('count').value) || 20;
+  let d;
+  try {
+    d = await (await fetch(`/api/unit/${uid}/holding?start=${start}&count=${count}`)).json();
+    setConn('ok');
+  } catch (e) {
+    setConn('err');
+    return;
+  }
+  const body = $('regBody');
+  const hadRows = body.children.length > 0;
+  body.innerHTML = '';
+  (d.values || []).forEach((v, i) => {
+    const addr = start + i;
+    const tr = document.createElement('tr');
+
+    const tdAddr = document.createElement('td');
+    tdAddr.className = 'mono'; tdAddr.textContent = addr;
+
+    const tdVal = document.createElement('td');
+    tdVal.className = 'num';
+    const span = document.createElement('span');
+    span.className = 'val'; span.textContent = v;
+    tdVal.appendChild(span);
+
+    const tdIn = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = 'number'; input.value = v;
+    input.dataset.addr = addr;
+    input.setAttribute('aria-label', `地址 ${addr} 新值`);
+    input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') writeReg(addr, input); });
+    tdIn.appendChild(input);
+
+    const tdAct = document.createElement('td');
+    tdAct.className = 'act';
+    const btn = document.createElement('button');
+    btn.className = 'row-act'; btn.type = 'button'; btn.textContent = '写入 Write';
+    btn.addEventListener('click', () => writeReg(addr, input));
+    tdAct.appendChild(btn);
+
+    tr.append(tdAddr, tdVal, tdIn, tdAct);
+    body.appendChild(tr);
+
+    // 值变化高亮：仅在已渲染过的刷新里闪烁（首屏不闪）
+    if (hadRows && prev[addr] !== undefined && prev[addr] !== v) {
+      tdVal.classList.add('flash');
+      setTimeout(() => tdVal.classList.remove('flash'), 500);
+    }
+    prev[addr] = v;
+  });
+  $('emptyHint').hidden = (d.values || []).length > 0;
+  stamp();
+}
+
+async function writeReg(addr, input) {
+  const uid = curUnit();
+  const val = parseInt(input.value);
+  if (Number.isNaN(val)) return;
+  try {
+    await fetch(`/api/unit/${uid}/holding/${addr}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: val }),
+    });
+    await refresh();
+  } catch (e) {
+    setConn('err');
+  }
+}
+
+function renderSim(d) {
+  const el = $('simStatus');
+  if (d.active) { el.textContent = `● 运行中 Running · ${d.mode}`; el.classList.add('active'); }
+  else { el.textContent = '○ 已停止 Stopped'; el.classList.remove('active'); }
+}
+
+async function setSim() {
+  const mode = $('simMode').value;
+  const interval = parseFloat($('simInterval').value) || 1;
+  try {
+    const d = await (await fetch('/api/simulator', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode, interval, unit_id: parseInt(curUnit()) }),
+    })).json();
+    renderSim(d);
+  } catch (e) {
+    setConn('err');
+  }
+}
+
+async function loadSim() {
+  try { renderSim(await (await fetch('/api/simulator')).json()); } catch (e) { /* ignore */ }
+}
+
+// 事件绑定 / wiring
+$('refreshBtn').addEventListener('click', refresh);
+$('simBtn').addEventListener('click', setSim);
+$('unitSel').addEventListener('change', () => { for (const k in prev) delete prev[k]; refresh(); });
+
+setInterval(() => { if ($('autoRefresh').checked) refresh(); }, 1000);
+
+loadSim();
+loadUnits();

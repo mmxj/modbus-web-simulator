@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus Web 模拟器 · Modbus Web Simulator</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Modbus Web 模拟器</h1>
+      <span class="brand-sub">Modbus-TCP Device Simulator</span>
+    </div>
+    <div class="status" aria-live="polite">
+      <span class="dot" id="statusDot" aria-hidden="true"></span>
+      <span id="statusText">连接中…</span>
+      <span class="ts" id="lastUpdate">--:--:--</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card toolbar" aria-label="读取控制 / read controls">
+      <div class="field">
+        <label for="unitSel">从站 Unit ID</label>
+        <select id="unitSel"></select>
+      </div>
+      <div class="field">
+        <label for="startAddr">起始地址 Start</label>
+        <input id="startAddr" type="number" value="0" min="0">
+      </div>
+      <div class="field">
+        <label for="count">数量 Count</label>
+        <input id="count" type="number" value="20" min="1" max="200">
+      </div>
+      <button class="btn" id="refreshBtn" type="button">刷新 Refresh</button>
+      <label class="switch">
+        <input id="autoRefresh" type="checkbox" checked>
+        <span>自动刷新 1s</span>
+      </label>
+    </section>
+
+    <section class="card toolbar" aria-label="自动变化模拟 / simulation">
+      <div class="field grow">
+        <label for="simMode">自动变化模拟 Simulation</label>
+        <select id="simMode">
+          <option value="off">关闭 Off</option>
+          <option value="inc">递增 Increment</option>
+          <option value="wave">正弦波 Sine wave</option>
+          <option value="random">随机 Random</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="simInterval">间隔(秒) Interval</label>
+        <input id="simInterval" type="number" value="1" step="0.5" min="0.1">
+      </div>
+      <button class="btn btn-primary" id="simBtn" type="button">应用 Apply</button>
+      <span class="sim-state" id="simStatus" aria-live="polite"></span>
+    </section>
+
+    <section class="card table-card" aria-label="寄存器表 / registers">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th class="mono">地址 Address</th>
+            <th class="num">值 Value</th>
+            <th>改值 New value</th>
+            <th class="act">操作 Action</th>
+          </tr>
+        </thead>
+        <tbody id="regBody" aria-live="polite"></tbody>
+      </table>
+      <p class="empty" id="emptyHint" hidden>无数据 / No data</p>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

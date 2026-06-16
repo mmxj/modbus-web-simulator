@@ -1,20 +1,39 @@
 """FastAPI Web API + 页面路由。操作 RegisterStore。
 
-REST API 路由（Task 4）：
+REST API 路由：
 - GET  /api/units                                  列出所有从站
 - GET  /api/unit/{uid}/holding/{addr}              读单个 holding 寄存器
 - PUT  /api/unit/{uid}/holding/{addr}              改单个 holding 寄存器
 - GET  /api/unit/{uid}/holding?start=&count=       批量读 holding
+- PUT  /api/simulator  / GET /api/simulator        自动变化模拟（Task 6）
 
-后续 Task 5 挂载模板/静态文件 + 根路由；Task 6 加 /api/simulator。
+页面：GET / 返回 templates/index.html（深色工业控制台）。
 """
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.requests import Request
+
 from app.registers import RegisterStore
+
+BASE_DIR = Path(__file__).resolve().parent
 
 
 def create_app(store: RegisterStore) -> FastAPI:
     app = FastAPI(title="Modbus Web Simulator")
 
+    # ---- 静态资源 + 模板 / static + templates ----
+    app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+    templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+
+    @app.get("/", response_class=HTMLResponse)
+    def index(request: Request):
+        return templates.TemplateResponse("index.html", {"request": request})
+
+    # ---- 寄存器 API / register API ----
     @app.get("/api/units")
     def list_units():
         return {"unit_ids": store.list_unit_ids()}

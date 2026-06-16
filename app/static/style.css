@@ -1,0 +1,124 @@
+/* Modbus Web 模拟器 — 深色工业控制台 / dark industrial console
+   设计令牌统一在 :root；颜色仅作状态信号；数据列 tabular-nums 防抖动。 */
+:root {
+  /* spacing — 4px base */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px; --sp-4: 16px; --sp-6: 24px; --sp-8: 32px;
+  /* type scale */
+  --fs-xs: 12px; --fs-sm: 13px; --fs-base: 14px; --fs-lg: 16px; --fs-xl: 20px;
+  /* neutrals */
+  --bg: #0f172a; --surface: #1e293b; --surface-2: #273449; --border: #334155;
+  --text: #e2e8f0; --text-muted: #94a3b8;
+  /* semantic — status only */
+  --ok: #22c55e; --warn: #f59e0b; --err: #ef4444; --info: #38bdf8;
+  /* shape */
+  --radius: 8px;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: var(--fs-base); line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- top bar ---- */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-6);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand h1 { margin: 0; font-size: var(--fs-lg); font-weight: 650; }
+.brand-sub { color: var(--text-muted); font-size: var(--fs-xs); }
+
+.status { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); flex: none; }
+.status .dot.ok  { background: var(--ok); }
+.status .dot.err { background: var(--err); }
+.status .ts { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---- layout ---- */
+.container {
+  max-width: 1120px; margin: 0 auto;
+  padding: var(--sp-6) var(--sp-4) var(--sp-8);
+  display: flex; flex-direction: column; gap: var(--sp-4);
+}
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* ---- toolbar ---- */
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3); padding: var(--sp-4); }
+.field { display: flex; flex-direction: column; gap: var(--sp-1); }
+.field.grow { flex: 1 1 160px; }
+.field label { font-size: var(--fs-xs); color: var(--text-muted); }
+.input, .toolbar input, .toolbar select {
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); min-height: 32px;
+}
+.toolbar input[type=number] { width: 88px; font-variant-numeric: tabular-nums; }
+
+.btn {
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: var(--sp-2) var(--sp-3); font-size: var(--fs-sm); min-height: 32px; cursor: pointer;
+}
+.btn:hover { border-color: var(--info); }
+.btn-primary { background: var(--info); color: #0b1220; border-color: var(--info); font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.08); }
+
+.switch { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.switch input { width: 16px; height: 16px; accent-color: var(--info); }
+
+.sim-state { font-size: var(--fs-sm); color: var(--text-muted); }
+.sim-state.active { color: var(--ok); }
+
+/* ---- table ---- */
+.table-card { padding: 0; overflow: hidden; }
+.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tbl thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--surface-2); color: var(--text-muted);
+  font-size: var(--fs-xs); font-weight: 600; text-transform: uppercase; letter-spacing: .4px;
+  text-align: left; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border);
+}
+.tbl th.num, .tbl td.num { text-align: right; }
+.tbl th.act, .tbl td.act { text-align: center; width: 96px; }
+.tbl td { padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--border); }
+.tbl tbody tr:last-child td { border-bottom: none; }
+.tbl tbody tr:hover { background: color-mix(in srgb, var(--info) 8%, transparent); }
+.tbl td.mono, .tbl th.mono { font-family: var(--mono); }
+.val { font-family: var(--mono); }
+
+/* inline edit */
+.tbl input[type=number] {
+  background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: var(--sp-1) var(--sp-2); width: 108px; min-height: 32px;
+  font-variant-numeric: tabular-nums; font-family: var(--mono);
+}
+.tbl input[type=number]:focus { border-color: var(--info); }
+.row-act {
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 4px 10px; font-size: var(--fs-xs); cursor: pointer; min-height: 28px;
+}
+.row-act:hover { border-color: var(--info); }
+
+/* value-changed flash — the only motion allowed on a functional page */
+@keyframes flash {
+  0%   { background: color-mix(in srgb, var(--info) 35%, transparent); }
+  100% { background: transparent; }
+}
+.flash { animation: flash .5s ease-out; }
+
+.empty { color: var(--text-muted); padding: var(--sp-6); text-align: center; }
+
+/* ---- accessibility ---- */
+:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; border-radius: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; }
+}
